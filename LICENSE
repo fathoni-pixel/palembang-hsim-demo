@@ -21,6 +21,6 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
 ---
-Lisensi ini hanya berlaku untuk kode program (app/*.html, app/main.js, scripts/).
-Three.js (app/lib/) berlisensi MIT, (c) 2010-2025 three.js authors.
+Lisensi ini hanya berlaku untuk kode program (index.html, main.js).
+Three.js (lib/) berlisensi MIT, (c) 2010-2025 three.js authors.
 Data dan foto mengikuti lisensi sumbernya masing-masing; lihat README.md bagian "Sumber data".
