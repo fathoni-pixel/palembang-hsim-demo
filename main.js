@@ -2,6 +2,7 @@
 // Three.js r180. Data dari scripts/hsim_01_prep_data.py (UTM 48S, relatif terhadap x0,y0 di meta.json).
 import * as THREE from 'three';
 import { MapControls } from './lib/MapControls.js';
+import { GLTFLoader } from './lib/GLTFLoader.js';
 
 const $ = (id) => document.getElementById(id);
 const fmt = (v, d = 1) => v.toLocaleString('id-ID', { minimumFractionDigits: d, maximumFractionDigits: d });
@@ -151,7 +152,7 @@ scene.add(bldMesh);
 function placeBuildings() {
   for (let b = 0; b < NB; b++) {
     const i = bCell[b]; bZ[b] = i < 0 ? 2 : (CLS[i] & 1 ? 1 : zt[i]);
-    const y0 = bZ[b] * S.ex, y1 = y0 + bHeight[b];
+    const hid_ = GLB_HIDE.has(bHid[b]), y0 = bZ[b] * S.ex - (hid_ ? 0.4 : 0), y1 = hid_ ? y0 : y0 + bHeight[b];
     for (let v = bStart[b]; v < bStart[b + 1]; v++) bPos[v * 3 + 1] = bTop[v] ? y1 : y0;
   }
   bGeo.attributes.position.needsUpdate = true; bGeo.computeVertexNormals(); bGeo.computeBoundingSphere();
@@ -213,6 +214,14 @@ function nearestRiverDir(x, y) {
   return ang;
 }
 function addAt(mesh, x, y, baseY, rotY = 0) { const [X, Zw] = toW(x, y); mesh.position.set(X, baseY, Zw); mesh.rotation.y = rotY; lmGroup.add(mesh); return mesh; }
+// model GLB (hasil foto/pemodelan) per cagar budaya; footprint balok yang digantikan disembunyikan
+const GLB_READY = {}, GLB_HIDE = new Set();
+function loadGlbs() {
+  const ld = new GLTFLoader();
+  her.filter((h) => h.glb).forEach((h) => ld.load(h.glb.file, (g) => {
+    GLB_READY[h.id] = g.scene; GLB_HIDE.add(h.id); if (typeof placeBuildings === 'function') placeBuildings(); buildLandmarks();
+  }, undefined, (e) => console.warn('GLB gagal', h.glb.file, e)));
+}
 function buildLandmarks() {
   lmGroup.clear();
   const ex = S.ex;
@@ -222,12 +231,14 @@ function buildLandmarks() {
     [[40, 7, 13], [28, 6, 19], [16, 6, 24.5]].forEach(([w, hh, y]) => { const roof = new THREE.Mesh(new THREE.ConeGeometry(w * 0.72, hh, 4, 1), mat(0x2f7a52)); roof.rotation.y = Math.PI / 4; roof.position.y = y; grp.add(roof); });
     const mn = new THREE.Mesh(new THREE.CylinderGeometry(2.2, 2.6, 45, 12), mat(0xf4f1e8)); mn.position.set(30, 22.5, -18); grp.add(mn);
     addAt(grp, h.x, h.y, g); }
-  // Gedung Ledeng: badan + menara air
-  { const h = HER[23], g = groundAt(h.x, h.y) * ex, grp = new THREE.Group();
-    const body = new THREE.Mesh(new THREE.BoxGeometry(34, 14, 26), mat(0xf6f3ec)); body.position.y = 7; grp.add(body);
-    const tw = new THREE.Mesh(new THREE.BoxGeometry(14, 35, 14), mat(0xffffff)); tw.position.y = 17.5; grp.add(tw);
-    const cap = new THREE.Mesh(new THREE.BoxGeometry(16, 2, 16), mat(0xc9c2b4)); cap.position.y = 35.5; grp.add(cap);
-    addAt(grp, h.x, h.y, g); }
+  // Gedung Ledeng: model GLB (dari foto referensi) bila sudah dimuat; selama itu bentuk prosedural sederhana
+  { const h = HER[23], gl = h.glb, g = groundAt(gl ? gl.x : h.x, gl ? gl.y : h.y) * ex;
+    if (gl && GLB_READY[h.id]) { const grp = GLB_READY[h.id].clone(true); addAt(grp, gl.x, gl.y, g, gl.rot_deg * Math.PI / 180); }
+    else { const grp = new THREE.Group();
+      const body = new THREE.Mesh(new THREE.BoxGeometry(34, 14, 26), mat(0xf6f3ec)); body.position.y = 7; grp.add(body);
+      const tw = new THREE.Mesh(new THREE.BoxGeometry(14, 35, 14), mat(0xffffff)); tw.position.y = 17.5; grp.add(tw);
+      const cap = new THREE.Mesh(new THREE.BoxGeometry(16, 2, 16), mat(0xc9c2b4)); cap.position.y = 35.5; grp.add(cap);
+      addAt(grp, h.x, h.y, g); } }
   // Benteng Kuto Besak: dinding persegi ±289 x 184 m sejajar sungai
   { const h = HER[2], ang = nearestRiverDir(h.x, h.y), g = groundAt(h.x, h.y) * ex, grp = new THREE.Group(), L = 289, Wd = 184, t = 4, hh = 9, m = mat(0xe8dcc0);
     [[0, Wd / 2, L, t], [0, -Wd / 2, L, t], [L / 2, 0, t, Wd], [-L / 2, 0, t, Wd]].forEach(([px, pz, sx, sz]) => { const w = new THREE.Mesh(new THREE.BoxGeometry(sx, hh, sz), m); w.position.set(px, hh / 2, pz); grp.add(w); });
@@ -447,7 +458,7 @@ $('lHer').onchange = (e) => { lmGroup.children.forEach((g) => { if (g.userData.p
 corMesh.visible = false;
 
 // ---------- mulai ----------
-rebuildAll(); introCard();
+rebuildAll(); introCard(); loadGlbs();
 { const h = HER[2]; const [X, Zw] = toW(h.x, h.y); controls.target.set(X, 8, Zw); camera.position.set(X + 1800, 2600, Zw + 3200); }
 $('load').remove();
 const clock = new THREE.Clock();
@@ -460,4 +471,4 @@ renderer.setAnimationLoop(() => {
   if (playing && !fly) { tourTimer += dt; if (tourTimer > 10) { tourTimer = 0; tourGo(tourI + 1); } }
   controls.update(); renderer.render(scene, camera); placeLabels();
 });
-window.__hsim = { S, meta, NB, nV, select, tourGo, TOUR };
+window.__hsim = { S, meta, NB, nV, select, tourGo, TOUR, flyTo };
