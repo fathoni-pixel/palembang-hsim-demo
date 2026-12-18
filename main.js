@@ -216,11 +216,17 @@ function nearestRiverDir(x, y) {
 function addAt(mesh, x, y, baseY, rotY = 0) { const [X, Zw] = toW(x, y); mesh.position.set(X, baseY, Zw); mesh.rotation.y = rotY; lmGroup.add(mesh); return mesh; }
 // model GLB (hasil foto/pemodelan) per cagar budaya; footprint balok yang digantikan disembunyikan
 const GLB_READY = {}, GLB_HIDE = new Set();
+async function getGlb(file) {   // GLB langsung; bila host tidak melayani .glb, pakai salinan base64 (.glb.json)
+  try { const r = await fetch(file); if (r.ok) { const b = await r.arrayBuffer(); if (new Uint8Array(b, 0, 4).join() === '103,108,84,70') return b; } } catch (e) { /* lanjut */ }
+  const j = await fetch(file + '.json').then((r) => r.json()), bin = atob(j.b64), u = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i);
+  return u.buffer;
+}
 function loadGlbs() {
   const ld = new GLTFLoader();
-  her.filter((h) => h.glb).forEach((h) => ld.load(h.glb.file, (g) => {
-    GLB_READY[h.id] = g.scene; GLB_HIDE.add(h.id); if (typeof placeBuildings === 'function') placeBuildings(); buildLandmarks();
-  }, undefined, (e) => console.warn('GLB gagal', h.glb.file, e)));
+  her.filter((h) => h.glb).forEach((h) => getGlb(h.glb.file).then((buf) => ld.parse(buf, '', (g) => {
+    GLB_READY[h.id] = g.scene; GLB_HIDE.add(h.id); placeBuildings(); buildLandmarks();
+  }, (e) => console.warn('GLB gagal', h.glb.file, e))).catch((e) => console.warn('GLB tidak ditemukan', h.glb.file, e)));
 }
 function buildLandmarks() {
   lmGroup.clear();
