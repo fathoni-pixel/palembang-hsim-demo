@@ -1,0 +1,28 @@
+{
+ "versi": "0.1",
+ "crs": "EPSG:32748",
+ "x0": 458300,
+ "y0": 9661300,
+ "W": 1410,
+ "H": 645,
+ "res": 20.0,
+ "cut": [
+  472300,
+  477300,
+  481800
+ ],
+ "segmen": [
+  "Hulu",
+  "Tengah (inti historis + industri)",
+  "Hilir"
+ ],
+ "n_bangunan": 152480,
+ "n_tinggi_gba": 48183,
+ "sumber": {
+  "dem": "FABDEM v1-2 10 m (EGM2008), rata-rata ke 20 m",
+  "bangunan": "Google Open Buildings v3 (conf>=0,65) + tinggi GBA TUM bila ada; selain itu tinggi bawaan menurut luas",
+  "sungai": "RBI 2019 sungai lebar >100 m",
+  "sungai_1914": "mosaik peta 1914 tergeoreferensi (riparian v03)"
+ },
+ "publik": true
+}
