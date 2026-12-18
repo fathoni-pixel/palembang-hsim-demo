@@ -290,13 +290,21 @@ const SEGL = [['Hulu', (meta.cut[0] - meta.x0) / 2 + 1500], ['Tengah', ((meta.cu
 });
 const pv = new THREE.Vector3();
 function placeLabels() {
-  const showH = $('lHer').checked, showS = $('lSeg').checked, d = camera.position.distanceTo(controls.target);
-  for (const { h, el } of LBL) {
-    const [X, Zw] = toW(h.x, h.y); pv.set(X, groundAt(h.x, h.y) * S.ex + 52, Zw);
+  const showH = $('lHer').checked, showS = $('lSeg').checked, d = camera.position.distanceTo(controls.target), cand = [];
+  for (const L of LBL) {
+    const { h, el } = L, [X, Zw] = toW(h.x, h.y); pv.set(X, groundAt(h.x, h.y) * S.ex + 52, Zw);
     const dist = camera.position.distanceTo(pv); pv.project(camera);
     const vis = showH && pv.z < 1 && dist < Math.max(4500, d * 1.6) && Math.abs(pv.x) < 1.05 && Math.abs(pv.y) < 1.05;
-    el.style.display = vis ? '' : 'none';
-    if (vis) { el.style.left = ((pv.x + 1) / 2 * innerWidth) + 'px'; el.style.top = ((1 - pv.y) / 2 * innerHeight) + 'px'; }
+    if (vis) cand.push({ el, id: h.id, dist, sx: (pv.x + 1) / 2 * innerWidth, sy: (1 - pv.y) / 2 * innerHeight }); else el.style.display = 'none';
+  }
+  // utamakan penanda terpilih lalu yang terdekat; sembunyikan yang bertumpuk
+  cand.sort((p, q) => ((q.id === selId) - (p.id === selId)) || p.dist - q.dist);
+  const boxes = [];
+  for (const c of cand) {
+    if (!c.el._w) { c.el.style.display = ''; c.el._w = c.el.offsetWidth || 120; }
+    const w = c.el._w, x0 = c.sx - w / 2, y0 = c.sy - 28, hit = boxes.some((b) => x0 < b[2] && x0 + w > b[0] && y0 < b[3] && y0 + 28 > b[1]);
+    if (hit && c.id !== selId) { c.el.style.display = 'none'; continue; }
+    boxes.push([x0, y0, x0 + w, y0 + 28]); c.el.style.display = ''; c.el.style.left = c.sx + 'px'; c.el.style.top = c.sy + 'px';
   }
   for (const { x, el } of SEGL) {
     const [X, Zw] = toW(x, 5200); pv.set(X, 60, Zw).project(camera);
@@ -309,29 +317,36 @@ function placeLabels() {
 const card = $('card');
 const STN = ['masih ada (terpetakan)', 'sebagian masih ada', 'hilang, kini terbangun', 'tak terpeta, lahan masih terbuka'];
 const tuoStats = [0, 0, 0, 0]; lines.sungai_tuo.forEach((t) => { tuoStats[t.s] += t.L; });
+const KIND = { bangunan: 'Bangunan', struktur: 'Struktur', makam: 'Makam', kawasan: 'Kawasan', situs: 'Situs' };
+const kindOf = (h) => KIND[h.kategori] || h.kategori;
+const X_BTN = '<button class="x" id="cX" aria-label="Tutup dan kembali ke pengantar">×</button>';
+const wireClose = () => { card.dataset.mode = ''; const b = $('cX'); if (b) b.onclick = () => { selId = null; markSel(); introCard(); }; };
 function introCard() {
+  card.dataset.mode = 'intro';
   const tot = tuoStats.reduce((a, b) => a + b, 0) / 1000;
   card.innerHTML = `<h3>Tepian Musi, ingatan kota</h3>
   <div class="story">Selama berabad-abad, Palembang hidup menghadap Sungai Musi. Keraton, masjid, klenteng, dan kampung-kampung tua berdiri di tepiannya, dan anak-anak sungai (sungai tuo) menjadi jalan perahu ke pedalaman kota. Banyak dari jejak itu kini tertimbun, menyempit, atau terlupakan.</div>
-  <div class="story">Klik penanda emas untuk membaca kisah cagar budaya, atau klik garis sungai tuo untuk melihat statusnya. Tombol <b>Jelajah cerita</b> di bawah membawa Anda menyusuri Musi dari hulu ke hilir.</div>
-  <table class="facts">
-   <tr><td>Cagar budaya di peta</td><td>${her.filter((h) => h.dalam_model).length} lokasi</td></tr>
-   <tr><td>Sungai tuo yang dipetakan (area model)</td><td>${fmt(tot, 0)} km</td></tr>
-   <tr><td><span class="sw" style="background:#e4572e"></span> hilang, kini terbangun</td><td>${fmt(tuoStats[2] / 1000, 0)} km</td></tr>
-   <tr><td><span class="sw" style="background:#f2a541"></span> sebagian masih ada</td><td>${fmt(tuoStats[1] / 1000, 0)} km</td></tr>
-   <tr><td>Bangunan masa kini, koridor 1 km (Google Open Buildings)</td><td>${NB.toLocaleString('id-ID')}</td></tr>
-  </table>
-  <div class="note">Prototipe riset. Kisah cagar budaya masih draf dari sumber sekunder dan sebagian bertanda "perlu verifikasi". Sungai tuo hasil penelusuran peta 1913–1914 dan DEM, perlu cek lapangan.</div>
-  <div class="sub" style="margin-top:8px">Data: peta kolonial 1913–1914 (Leiden/KITLV, digeoreferensi), RBI 2019, FABDEM, Google Open Buildings v3, inventaris cagar budaya Satu Data Palembang/Wikidata.</div>`;
+  <ul class="welcome">
+    <li><b>Pilih tempat</b>Klik penanda di peta, atau cari di daftar sebelah kiri.</li>
+    <li><b>Ikuti ceritanya</b>Tombol Mulai jelajah membawa Anda menyusuri Musi dari hulu ke hilir.</li>
+    <li><b>Geser waktu</b>Seret penggeser di bawah ke kiri untuk melihat tepian tahun 1914 tanpa bangunan masa kini.</li>
+  </ul>
+  <dl class="facts">
+   <dt>Cagar budaya di peta</dt><dd>${LISTED_N} tempat</dd>
+   <dt>Sungai tuo yang dipetakan</dt><dd>${fmt(tot, 0)} km</dd>
+   <dt><span class="sw" style="background:#e4572e"></span> hilang, kini terbangun</dt><dd>${fmt(tuoStats[2] / 1000, 0)} km</dd>
+   <dt><span class="sw" style="background:#f2a541"></span> sebagian masih ada</dt><dd>${fmt(tuoStats[1] / 1000, 0)} km</dd>
+  </dl>
+  <p class="note">Prototipe. Kisah masih draf dan sebagian perlu diverifikasi. Rincian sumber ada di tab Tentang.</p>`;
 }
+const LISTED_N = her.filter((h) => h.dalam_model).length;
 // galeri foto/peta lama (koleksi KITLV, Leiden)
 function gallery(key) {
   const G = FOTO[key]; if (!G || !G.length) return '';
-  const k = G.length - 1;
-  return `<figure class="gal" data-key="${esc(key)}" data-i="0" style="margin:8px 0 4px">
-    <img src="${esc(G[0].f)}" alt="${esc(G[0].c)}" style="width:100%;border-radius:8px;cursor:zoom-in;display:block;background:#222">
-    <figcaption class="sub" style="margin-top:4px"><b class="gy" style="color:var(--ac)">${esc(G[0].t)}</b> · <span class="gc">${esc(G[0].c)}</span> · koleksi KITLV, Leiden</figcaption>
-    ${k ? `<div class="btns">${G.map((g, i) => `<button data-gi="${i}" class="${i ? '' : 'on'}">${esc(g.t)}</button>`).join('')}</div>` : ''}
+  return `<figure class="gal" data-key="${esc(key)}" data-i="0">
+    <img src="${esc(G[0].f)}" alt="${esc(G[0].c)}">
+    <figcaption><b class="gy">${esc(G[0].t)}</b> <span class="gc">${esc(G[0].c)}</span>, koleksi KITLV, Leiden</figcaption>
+    ${G.length > 1 ? `<div class="years" role="group" aria-label="Pilih tahun foto">${G.map((g, i) => `<button data-gi="${i}" class="${i ? '' : 'on'}">${esc(g.t)}</button>`).join('')}</div>` : ''}
   </figure>`;
 }
 function wireGallery() {
@@ -341,41 +356,42 @@ function wireGallery() {
     fg.querySelectorAll('[data-gi]').forEach((b) => b.onclick = () => show(+b.dataset.gi));
     img.onclick = () => { const lb = $('lb'); lb.querySelector('img').src = img.src; lb.querySelector('div').textContent = fg.querySelector('figcaption').textContent; lb.style.display = 'flex'; };
   });
+  card.scrollTop = 0;
 }
 let selId = null;
 function heritageCard(h) {
   const k = h.kisah || {}, i = cellOf(h.x, h.y);
   const z = i >= 0 ? zt[i] : NaN;
   const ver = (k.status || '').includes('perlu');
-  card.innerHTML = `<div class="sub">${esc(h.kategori)} · segmen ${esc(h.segmen4 || '-')}</div>
+  const src = k.sumber || [];
+  card.innerHTML = `<div class="cardtop"><span class="kind"><i></i>${esc(kindOf(h))}</span>${X_BTN}</div>
   <h3>${esc(k.judul || h.nama)}</h3>
-  <span class="badge">${esc(k.periode || (h.tahun ? 'sekitar ' + h.tahun : 'periode belum dihimpun'))}</span>
-  <span class="badge ${ver ? 'warn' : ''}">${esc(k.status || 'belum ada kisah')}</span>
+  <div class="meta"><span class="badge">${esc(k.periode || (h.tahun ? 'sekitar ' + h.tahun : 'periode belum dihimpun'))}</span><span class="badge ${ver ? 'warn' : ''}">${esc(k.status || 'belum ada kisah')}</span></div>
   ${gallery(String(h.id))}
   <div class="story">${esc(k.kisah || 'Kisah belum dihimpun.')}</div>
-  <table class="facts">
-   <tr><td>Jarak ke tepi Musi/Ogan/Komering</td><td>${h.jarak_m != null ? fmt(h.jarak_m, 0) + ' m' : '-'}</td></tr>
-   <tr><td>Tinggi tanah (FABDEM)</td><td>${i >= 0 && (CLS[i] & 1) ? 'di atas alur sungai' : isFinite(z) ? fmt(z, 1) + ' m' : '-'}</td></tr>
-  </table>
-  ${(k.sumber || []).length ? '<h2>Sumber</h2>' + k.sumber.map((s) => `<div class="src"><a href="${esc(s)}" target="_blank" rel="noopener">${esc(s)}</a></div>`).join('') : ''}
-  <div class="btns" style="margin-top:10px"><button id="cBack">‹ Kembali ke pengantar</button></div>`;
-  $('cBack').onclick = () => { selId = null; markSel(); introCard(); };
-  wireGallery();
+  <dl class="facts">
+   <dt>Bagian tepian</dt><dd>${esc(h.segmen4 || '-')}</dd>
+   <dt>Jarak ke tepi sungai besar</dt><dd>${h.jarak_m != null ? fmt(h.jarak_m, 0) + ' m' : '-'}</dd>
+   <dt>Tinggi tanah (FABDEM)</dt><dd>${i >= 0 && (CLS[i] & 1) ? 'di atas alur sungai' : isFinite(z) ? fmt(z, 1) + ' m' : '-'}</dd>
+  </dl>
+  ${src.length ? `<details class="srcs"><summary>Sumber (${src.length})</summary>${src.map((s) => `<div class="src"><a href="${esc(s)}" target="_blank" rel="noopener">${esc(s)}</a></div>`).join('')}</details>` : ''}`;
+  wireClose(); wireGallery();
 }
 function tuoCard(t) {
-  card.innerHTML = `<div class="sub">Sungai tuo · ordo Strahler ${t.o}${t.k ? ' · Kec. ' + esc(t.k) : ''}</div>
+  const c = '#' + TUOC[t.s].getHexString();
+  card.innerHTML = `<div class="cardtop"><span class="kind"><i style="background:${c}"></i>Sungai tuo${t.k ? ', Kec. ' + esc(t.k) : ''}</span>${X_BTN}</div>
   <h3>${esc(t.n || 'Anak sungai tanpa nama')}</h3>
-  <span class="badge" style="border-color:#${TUOC[t.s].getHexString()};color:#${TUOC[t.s].getHexString()}">${STN[t.s]}</span>
-  <table class="facts">
-   <tr><td>Panjang ruas</td><td>${fmt(t.L, 0)} m</td></tr>
-   <tr><td>Bangunan di atas alur</td><td>${t.b}</td></tr>
-   <tr><td>Prioritas cek lapangan</td><td>${esc(t.p || '-')}</td></tr>
-  </table>
-  <div class="story sub">Alur ditelusuri dari peta Palembang 1913–1914 dan dibandingkan dengan peta RBI 2019, OSM, dan bangunan masa kini. Ruas merah berarti alur lama kini tertutup bangunan.</div>
-  <div class="btns"><button id="cBack">‹ Kembali ke pengantar</button></div>`;
-  $('cBack').onclick = () => { introCard(); };
+  <div class="meta"><span class="badge" style="border-color:${c};color:var(--tinta)">${STN[t.s]}</span></div>
+  <dl class="facts">
+   <dt>Panjang ruas</dt><dd>${fmt(t.L, 0)} m</dd>
+   <dt>Bangunan di atas alur</dt><dd>${t.b}</dd>
+   <dt>Prioritas cek lapangan</dt><dd>${esc(t.p || '-')}</dd>
+   <dt>Ordo alur (Strahler)</dt><dd>${t.o}</dd>
+  </dl>
+  <div class="story sub">Alur ditelusuri dari peta Palembang 1913–1914 lalu dibandingkan dengan peta RBI 2019, OSM, dan bangunan masa kini. Ruas merah berarti alur lama kini tertutup bangunan.</div>`;
+  wireClose();
 }
-function markSel() { LBL.forEach(({ h, el }) => el.classList.toggle('on', h.id === selId)); [...$('list').children].forEach((d) => d.classList.toggle('on', +d.dataset.id === selId)); }
+function markSel() { LBL.forEach(({ h, el }) => el.classList.toggle('on', h.id === selId)); [...$('list').children].forEach((d) => { const on = +d.dataset.id === selId; d.classList.toggle('on', on); if (on && !d.hidden) d.scrollIntoView({ block: 'nearest' }); }); }
 
 // ---------- kamera & tur ----------
 let fly = null;
@@ -404,7 +420,7 @@ const TOUR = [
 let tourI = -1, playing = false, tourTimer = 0;
 function tourGo(i) {
   tourI = (i + TOUR.length) % TOUR.length; const s = TOUR[tourI];
-  $('tPos').textContent = `${tourI + 1} / ${TOUR.length}`;
+  $('tPos').textContent = `Pemberhentian ${tourI + 1} dari ${TOUR.length}`; $('tfill').style.width = ((tourI + 1) / TOUR.length * 100) + '%';
   if (s.id) { select(s.id, true); return; }
   selId = null; markSel();
   if (s.l1914) $('l1914').checked = true, m1914.visible = true;
@@ -412,20 +428,42 @@ function tourGo(i) {
   if (s.near) { x = HER[s.near].x + (s.dx || 0); y = HER[s.near].y + s.dy; $('lTuo').checked = true; tuoMesh.visible = true; }
   if (s.tuo) { const pts = lines.sungai_tuo.filter((t) => (t.n || '').includes(s.tuo)).flatMap((t) => t.c); x = pts.reduce((a, p) => a + p[0], 0) / pts.length; y = pts.reduce((a, p) => a + p[1], 0) / pts.length; $('lTuo').checked = true; tuoMesh.visible = true; }
   flyTo(x, y, s.d, 0.3);
-  card.innerHTML = `<div class="sub">Jelajah cerita · ${tourI + 1}/${TOUR.length}</div><h3>${esc(s.t)}</h3>${s.g ? gallery(s.g) : ''}<div class="story">${esc(s.txt)}</div>`;
-  wireGallery();
+  card.innerHTML = `<div class="cardtop"><span class="kind"><i></i>Jelajah cerita, ${tourI + 1} dari ${TOUR.length}</span>${X_BTN}</div><h3>${esc(s.t)}</h3>${s.g ? gallery(s.g) : ''}<div class="story">${esc(s.txt)}</div>`;
+  wireClose(); wireGallery();
 }
 $('tNext').onclick = () => { tourGo(tourI + 1); tourTimer = 0; };
 $('tPrev').onclick = () => { tourGo(tourI - 1); tourTimer = 0; };
-$('tPlay').onclick = () => { playing = !playing; $('tPlay').textContent = playing ? 'Jeda jelajah' : 'Lanjut jelajah'; if (playing) { if (tourI < 0) tourGo(0); tourTimer = 0; } };
+$('tPlay').onclick = () => { playing = !playing; $('tPlay').textContent = playing ? 'Jeda' : (tourI < 0 ? 'Mulai jelajah' : 'Lanjutkan'); if (playing) { if (tourI < 0) tourGo(0); tourTimer = 0; } };
 
 $('lb').addEventListener('click', () => { $('lb').style.display = 'none'; });
-// ---------- daftar ----------
+// ---------- daftar, pencarian, saringan ----------
+const listEl = $('list');
+const CHIPS = [['semua', 'Semua', null], ['bangunan', 'Bangunan', ['bangunan']], ['makam', 'Makam', ['makam']], ['struktur', 'Struktur', ['struktur']], ['kawasan', 'Kawasan dan situs', ['kawasan', 'situs']]];
+let chipSel = 'semua';
+const closeMenu = () => { $('ctl').classList.remove('open'); $('ctlBtn').setAttribute('aria-expanded', 'false'); $('ctlBtn').textContent = 'Jelajahi tempat'; };
 her.filter((h) => h.dalam_model).forEach((h) => {
-  const d = document.createElement('div'); d.dataset.id = h.id;
-  d.innerHTML = `${esc((h.kisah?.judul || h.nama).replace(/\s*\(.*\)$/, ''))} <span>${esc(h.kisah?.periode || '')}</span>`;
-  d.onclick = () => select(h.id, true); $('list').appendChild(d);
+  const b = document.createElement('button'), t = (h.kisah?.judul || h.nama).replace(/\s*\(.*\)$/, '');
+  b.dataset.id = h.id; b.dataset.kind = h.kategori; b.dataset.q = (t + ' ' + h.nama + ' ' + kindOf(h)).toLowerCase();
+  b.innerHTML = `<i></i><div><b>${esc(t)}</b><span>${esc(h.kisah?.periode && h.kisah.periode !== '-' ? h.kisah.periode : 'periode belum dihimpun')}</span></div>`;
+  b.onclick = () => { select(h.id, true); if (matchMedia('(max-width:900px)').matches) closeMenu(); };
+  listEl.appendChild(b);
 });
+function applyFilter() {
+  const q = $('q').value.trim().toLowerCase(), cats = CHIPS.find((c) => c[0] === chipSel)[2]; let n = 0;
+  [...listEl.children].forEach((b) => { const ok = (!cats || cats.includes(b.dataset.kind)) && (!q || b.dataset.q.includes(q)); b.hidden = !ok; if (ok) n++; });
+  $('empty').hidden = n > 0;
+}
+CHIPS.forEach(([id, label]) => {
+  const b = document.createElement('button'); b.textContent = label; b.setAttribute('aria-pressed', id === chipSel);
+  b.onclick = () => { chipSel = id; [...$('chips').children].forEach((c, i) => c.setAttribute('aria-pressed', CHIPS[i][0] === id)); applyFilter(); };
+  $('chips').appendChild(b);
+});
+$('q').oninput = applyFilter;
+// tab dan menu
+['tb1', 'tb2', 'tb3'].forEach((id, i, all) => { $(id).onclick = () => all.forEach((t, j) => { $(t).setAttribute('aria-selected', i === j); $(t).tabIndex = i === j ? 0 : -1; $('p' + (j + 1)).hidden = i !== j; }); });
+$('ctlBtn').onclick = () => { const o = $('ctl').classList.toggle('open'); $('ctlBtn').setAttribute('aria-expanded', o); $('ctlBtn').textContent = o ? 'Tutup menu' : 'Jelajahi tempat'; };
+$('aboutData').textContent = `Peta kolonial 1913–1914 (koleksi KITLV, Universitas Leiden, digeoreferensi), Peta Rupa Bumi Indonesia 2019 (BIG), FABDEM (Universitas Bristol), Google Open Buildings v3 (${NB.toLocaleString('id-ID')} bangunan di koridor) dengan tinggi dari Global Building Atlas (TUM) bila ada, serta inventaris cagar budaya dari Satu Data Palembang dan Wikidata. Foto lama dari koleksi KITLV, Leiden.`;
+document.addEventListener('keydown', (e) => { if (e.key === 'Escape') $('lb').style.display = 'none'; });
 
 // ---------- klik ----------
 const ray = new THREE.Raycaster(), mouse = new THREE.Vector2();
@@ -454,11 +492,18 @@ renderer.domElement.addEventListener('pointerup', (e) => {
 // ---------- kontrol ----------
 const rebuildAll = () => { buildTerrain(); flood(); placeBuildings(); colorBuildings(); buildLines(); buildLandmarks(); };
 let pend = 0; const later = (fn) => { clearTimeout(pend); pend = setTimeout(fn, 60); };
-$('wl').oninput = (e) => { S.wl = +e.target.value; $('wlv').textContent = fmt(S.wl); later(() => { flood(); colorBuildings(); buildLines(); }); };
+$('wl').oninput = (e) => { S.wl = +e.target.value; $('wlv').textContent = fmt(S.wl) + ' m'; later(() => { flood(); colorBuildings(); buildLines(); }); };
 $('ex').oninput = (e) => { S.ex = +e.target.value; $('exv').textContent = S.ex + '×'; later(rebuildAll); };
 $('lTuo').onchange = (e) => { tuoMesh.visible = e.target.checked; };
-$('l1914').onchange = (e) => { m1914.visible = e.target.checked; };
-$('lBld').onchange = (e) => { bldMesh.visible = e.target.checked; };
+// geser waktu: bangunan masa kini memudar, tepian 1914 tampil
+function applyEra() {
+  const v = +$('eraR').value / 100, m = bldMesh.material;
+  m.transparent = v < 1; m.opacity = v; m.depthWrite = v > 0.5; m.needsUpdate = true;
+  bldMesh.visible = $('lBld').checked && v > 0.02;
+  m1914.visible = $('l1914').checked || v < 1;
+  $('eraTxt').textContent = v >= 0.995 ? 'Bangunan masa kini' : v <= 0.005 ? 'Hanya tepian 1914' : 'Memudar ke 1914';
+}
+$('eraR').oninput = applyEra; $('l1914').onchange = applyEra; $('lBld').onchange = applyEra;
 $('lSeg').onchange = (e) => { corMesh.visible = e.target.checked; };
 $('lHer').onchange = (e) => { lmGroup.children.forEach((g) => { if (g.userData.pin) g.visible = e.target.checked; }); };
 corMesh.visible = false;
@@ -477,4 +522,4 @@ renderer.setAnimationLoop(() => {
   if (playing && !fly) { tourTimer += dt; if (tourTimer > 10) { tourTimer = 0; tourGo(tourI + 1); } }
   controls.update(); renderer.render(scene, camera); placeLabels();
 });
-window.__hsim = { S, meta, NB, nV, select, tourGo, TOUR, flyTo };
+window.__hsim = { S, meta, NB, nV, select, tourGo, TOUR, flyTo, applyEra };

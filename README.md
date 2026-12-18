@@ -30,4 +30,6 @@ Fitur: tur 22 titik, kartu kisah dan galeri foto, lapisan sungai tuo (masih ada 
 - Peta 1914 dan foto lama: koleksi KITLV / Leiden University Libraries
 - Kisah cagar budaya: disusun dari sumber sekunder yang dicantumkan per aset
 
+Huruf: Young Serif dan Instrument Sans (SIL Open Font License 1.1, di `fonts/`).
+
 Terinspirasi oleh JakSim (alexandephilia/JakSim, MIT). Kode PalembangHSIM ditulis ulang dan tidak memakai kode JakSim.

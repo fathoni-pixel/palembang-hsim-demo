@@ -4,88 +4,225 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>PalembangHSIM · Heritage-SIM Tepian Musi</title>
-<meta name="claude:search" content="Peta 3D interaktif tepian Sungai Musi di Palembang dengan penanda cagar budaya, kisah sejarah singkat, dan jejak anak sungai lama (sungai tuo) yang hilang atau menyempit. Pengguna memutar peta, mengklik penanda, dan mengikuti tur cerita dari hulu ke hilir. Mirip diorama kota 3D atau peta warisan budaya digital.">
+<meta name="claude:search" content="Peta 3D interaktif tepian Sungai Musi di Palembang dengan penanda cagar budaya, kisah sejarah singkat, dan jejak anak sungai lama (sungai tuo) yang hilang atau menyempit. Pengguna memutar peta, mengklik penanda, mengikuti tur cerita dari hulu ke hilir, dan menggeser waktu antara tepian tahun 1914 dan masa kini.">
 <script type="importmap">{"imports":{"three":"./lib/three.module.min.js"}}</script>
 <style>
-:root{--bg:#0d1317;--pan:rgba(15,22,28,.93);--ln:#283640;--tx:#ecf1f4;--mu:#98a8b4;--ac:#e9b949;--wa:#4fc3e8;--red:#e4572e}
-*{box-sizing:border-box}html,body{margin:0;height:100%;background:var(--bg);color:var(--tx);font:13.5px/1.5 "Segoe UI",system-ui,sans-serif;overflow:hidden}
-#c{position:fixed;inset:0;display:block}
-.pan{position:fixed;z-index:3;background:var(--pan);border:1px solid var(--ln);border-radius:12px;padding:14px 16px;backdrop-filter:blur(6px)}
-#ctl{left:12px;top:12px;width:300px;max-height:calc(100% - 24px);overflow:auto}
-#card{right:12px;top:12px;width:390px;max-height:calc(100% - 96px);overflow:auto}
-#tour{left:50%;transform:translateX(-50%);bottom:12px;display:flex;gap:8px;align-items:center;padding:8px 12px}
-h1{font-size:19px;margin:0;letter-spacing:.01em}h1 b{color:var(--ac)}
-h2{font-size:11.5px;text-transform:uppercase;letter-spacing:.08em;color:var(--mu);margin:16px 0 6px;font-weight:600}
-h3{font-size:17px;margin:2px 0 2px;color:var(--ac)}
-.sub{color:var(--mu);font-size:12px}
-.chk{display:flex;gap:7px;align-items:center;margin:4px 0;cursor:pointer}
-.sw{display:inline-block;width:18px;height:5px;border-radius:2px}
-input[type=range]{width:100%;accent-color:var(--wa)}
-label.row{display:flex;justify-content:space-between;margin:6px 0 0}.val{color:var(--wa);font-weight:600;font-variant-numeric:tabular-nums}
-button{background:#1b2730;color:var(--tx);border:1px solid var(--ln);border-radius:7px;padding:5px 10px;font:inherit;font-size:12.5px;cursor:pointer}
-button:hover{border-color:var(--ac)}button.on{background:var(--ac);color:#2a1e00;border-color:var(--ac)}
-.btns{display:flex;flex-wrap:wrap;gap:5px;margin-top:4px}
-.badge{display:inline-block;font-size:11px;padding:1px 7px;border-radius:9px;border:1px solid var(--ln);color:var(--mu);margin:2px 4px 2px 0}
-.badge.warn{border-color:#8a6d1c;color:#f3d37a}
-.story{margin:10px 0;text-align:justify}
-.facts{width:100%;border-collapse:collapse;font-size:12.5px;margin-top:6px}.facts td{padding:3px 0;border-bottom:1px solid var(--ln)}.facts td:last-child{text-align:right;color:var(--tx)}.facts td:first-child{color:var(--mu)}
-a{color:var(--wa)}
-.src{font-size:11.5px;word-break:break-all}
-#list{display:flex;flex-direction:column;gap:2px;max-height:240px;overflow:auto}
-#list div{padding:3px 6px;border-radius:6px;cursor:pointer;font-size:12.5px}#list div:hover,#list div.on{background:#1f2d37}
-#list div span{color:var(--mu);font-size:11px}
-.note{font-size:11.5px;color:var(--mu);border-left:3px solid var(--ac);padding:4px 8px;margin-top:12px;background:rgba(233,185,73,.06)}
-.lbl{position:fixed;z-index:2;transform:translate(-50%,-100%);font-size:11.5px;padding:2px 7px;border-radius:5px;background:rgba(12,16,20,.85);border:1px solid #7a6324;color:#ffe9ae;white-space:nowrap;cursor:pointer;user-select:none}
-.lbl:hover,.lbl.on{background:#e9b949;color:#2a1e00}
-.seglbl{position:fixed;transform:translate(-50%,-50%);font-size:12px;font-weight:700;letter-spacing:.12em;color:#d6edf7;text-shadow:0 1px 4px #000;pointer-events:none;text-transform:uppercase;opacity:.85}
-#load{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:8px;background:var(--bg);z-index:10;font-size:15px}
-#tip{position:fixed;pointer-events:none;background:var(--pan);border:1px solid var(--ln);border-radius:8px;padding:6px 9px;font-size:12px;display:none;z-index:6;max-width:260px}
-@media (max-width:900px){#ctl{width:calc(100% - 24px);max-height:38%}#card{top:auto;bottom:70px;left:12px;right:12px;width:auto;max-height:40%}}
+@font-face{font-family:"Young Serif";src:url(fonts/young-serif.woff2) format("woff2");font-weight:400;font-display:swap}
+@font-face{font-family:"Instrument Sans";src:url(fonts/instrument-sans.woff2) format("woff2");font-weight:400 700;font-display:swap}
+:root{
+  --kabut:#e8ede9;--kabut2:#d9e1dc;--tinta:#17262b;--mu:#566669;--garis:#bcc8c2;
+  --songket:#a82733;--emas:#b78a26;--musi:#1f5568;--air:#4fc3e8;
+  --serif:"Young Serif",Georgia,"Times New Roman",serif;--sans:"Instrument Sans",system-ui,"Segoe UI",sans-serif;
+  --lift:0 10px 32px rgba(10,28,34,.28);
+}
+*{box-sizing:border-box}[hidden]{display:none!important}
+html,body{margin:0;height:100%;background:#b7d3e0;color:var(--tinta);font:14.5px/1.55 var(--sans);overflow:hidden}
+#c{position:fixed;inset:0;display:block;touch-action:none}
+button,input{font:inherit;color:inherit}
+:focus-visible{outline:2.5px solid var(--musi);outline-offset:2px;border-radius:6px}
+
+/* panel mengambang */
+.pan{position:fixed;z-index:3;background:rgba(232,237,233,.95);border:1px solid #aebbb4;border-radius:18px;box-shadow:var(--lift);backdrop-filter:blur(8px)}
+#ctl{left:14px;top:14px;width:332px;max-height:calc(100% - 28px);display:flex;flex-direction:column;overflow:hidden}
+#card{right:14px;top:14px;width:408px;max-height:calc(100% - 130px);overflow:auto;padding:18px 20px 20px;scrollbar-width:thin}
+#dock{left:50%;transform:translateX(-50%);bottom:14px;display:flex;align-items:stretch;gap:0;padding:0;width:min(780px,calc(100% - 28px))}
+
+/* merek: pita tumpal songket di tepi atas */
+.brand{padding:0 20px 12px;position:relative}
+.tumpal{height:9px;margin:0 -20px 14px;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='9'%3E%3Cpath d='M0 9 8 0 16 9Z' fill='%23a82733'/%3E%3C/svg%3E") repeat-x bottom;border-bottom:1px solid var(--emas);border-radius:18px 18px 0 0}
+.brand h1{font:400 27px/1.1 var(--serif);margin:0;letter-spacing:.005em}
+.brand p{margin:4px 0 0;color:var(--mu);font-size:13px;line-height:1.4}
+
+/* tab */
+.tabs{display:flex;gap:2px;padding:0 14px;border-bottom:1px solid var(--garis)}
+.tabs button{background:none;border:0;border-bottom:3px solid transparent;padding:8px 10px 7px;font-weight:600;color:var(--mu);cursor:pointer;margin-bottom:-1px}
+.tabs button:hover{color:var(--tinta)}
+.tabs button[aria-selected=true]{color:var(--songket);border-bottom-color:var(--songket)}
+.tp{padding:12px 16px 16px;overflow:auto;flex:1;min-height:0;scrollbar-width:thin}
+.tp[hidden]{display:none}
+
+/* cari + saringan */
+#q{width:100%;border:1px solid var(--garis);background:#f6f8f6;border-radius:10px;padding:8px 12px;outline-offset:1px}
+#q::placeholder{color:#7d8b8d}
+#chips{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0 8px}
+#chips button{border:1px solid var(--garis);background:transparent;border-radius:999px;padding:3px 11px;font-size:13px;cursor:pointer}
+#chips button:hover{border-color:var(--musi)}
+#chips button[aria-pressed=true]{background:var(--musi);border-color:var(--musi);color:#fff}
+#list{display:flex;flex-direction:column}
+#list button{display:grid;grid-template-columns:10px 1fr;gap:0 10px;text-align:left;background:none;border:0;border-bottom:1px solid #cfd8d3;padding:8px 6px;border-radius:8px;cursor:pointer;align-items:start;width:100%}
+#list button:hover{background:var(--kabut2)}
+#list button.on{background:#f4e3e4;border-bottom-color:transparent}
+#list button i{width:8px;height:8px;border-radius:50%;margin-top:7px;background:var(--emas)}
+#list button.on i{background:var(--songket)}
+#list button b{font-weight:600;display:block;line-height:1.3}
+#list button span{color:var(--mu);font-size:12.5px;line-height:1.35}
+#empty{color:var(--mu);margin:12px 4px}
+
+/* lapisan */
+.tp h2{font:600 14px/1.3 var(--sans);color:var(--musi);margin:16px 0 6px}
+.tp h2:first-child{margin-top:2px}
+.chk{display:flex;gap:9px;align-items:center;margin:5px 0;cursor:pointer}
+.chk input{width:17px;height:17px;accent-color:var(--songket);margin:0}
+.sw{display:inline-block;width:20px;height:5px;border-radius:3px;flex:none}
+.legend{margin:2px 0 4px 27px;color:var(--mu);font-size:13px}.legend div{display:flex;gap:8px;align-items:center;margin:2px 0}
+label.row{display:flex;justify-content:space-between;margin:10px 0 2px}.val{color:var(--musi);font-weight:700;font-variant-numeric:tabular-nums}
+input[type=range]{width:100%;accent-color:var(--songket)}
+.note{font-size:13px;color:var(--mu);margin:10px 0 0;padding-left:10px;border-left:3px solid var(--emas)}
+.sub{color:var(--mu);font-size:13px}
+
+/* kartu */
+.cardtop{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:6px}
+.kind{display:inline-flex;align-items:center;gap:7px;font-size:13px;color:var(--mu);font-weight:600}
+.kind i{width:9px;height:9px;border-radius:50%;background:var(--emas)}
+.x{background:none;border:1px solid var(--garis);border-radius:50%;width:30px;height:30px;line-height:1;font-size:18px;cursor:pointer;color:var(--mu);flex:none}
+.x:hover{border-color:var(--songket);color:var(--songket)}
+#card h3{font:400 25px/1.18 var(--serif);margin:0 0 8px;color:var(--tinta)}
+.meta{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 10px}
+.badge{display:inline-block;font-size:12.5px;padding:2px 10px;border-radius:999px;border:1px solid var(--garis);color:var(--mu)}
+.badge.warn{border-color:#c6a14a;background:#f6ecce;color:#6b5110}
+.story{margin:12px 0;max-width:62ch}
+.story.sub{font-size:13.5px}
+.facts{margin:14px 0 0;display:grid;grid-template-columns:1fr auto;gap:0 14px}
+.facts dt,.facts dd{margin:0;padding:6px 0;border-bottom:1px solid #cfd8d3;font-size:13.5px}
+.facts dt{color:var(--mu)}.facts dd{font-weight:600;text-align:right;font-variant-numeric:tabular-nums}
+details.srcs{margin-top:14px;font-size:13px}
+details.srcs summary{cursor:pointer;color:var(--musi);font-weight:600}
+.src{word-break:break-all;margin:5px 0}
+a{color:var(--musi)}
+.gal{margin:6px 0 4px}
+.gal img{width:100%;aspect-ratio:3/2;object-fit:cover;border-radius:10px;cursor:zoom-in;display:block;background:#c9d2cd}
+.gal figcaption{margin-top:6px;font-size:13px;color:var(--mu);line-height:1.4}
+.gal figcaption b{font-family:var(--serif);font-weight:400;color:var(--songket);font-size:15px}
+.years{display:flex;flex-wrap:wrap;gap:5px;margin-top:8px}
+.years button{border:1px solid var(--garis);background:transparent;border-radius:999px;padding:2px 10px;font-size:13px;cursor:pointer;font-variant-numeric:tabular-nums}
+.years button:hover{border-color:var(--songket)}
+.years button.on{background:var(--songket);border-color:var(--songket);color:#fff}
+.btn{border:1px solid var(--musi);background:transparent;color:var(--musi);border-radius:10px;padding:7px 14px;font-weight:600;cursor:pointer;margin-top:12px}
+.btn:hover{background:var(--musi);color:#fff}
+.welcome{list-style:none;padding:0;margin:12px 0}
+.welcome li{padding:8px 0;border-bottom:1px solid #cfd8d3}.welcome b{display:block;font-weight:700}
+
+/* dock: tur + penggeser waktu */
+#tour{flex:1.15;display:flex;align-items:center;gap:6px;padding:10px 12px 10px 14px;min-width:0}
+#tour .nav{background:none;border:1px solid var(--garis);width:34px;height:34px;border-radius:50%;font-size:19px;line-height:1;cursor:pointer;flex:none}
+#tour .nav:hover{border-color:var(--songket);color:var(--songket)}
+.tmain{flex:1;min-width:0;display:flex;flex-direction:column;gap:5px;align-items:flex-start;padding:0 4px}
+#tPlay{background:var(--songket);color:#fff;border:0;border-radius:999px;padding:6px 16px;font-weight:700;cursor:pointer;white-space:nowrap}
+#tPlay:hover{background:#8d1f2a}
+#tbar{height:4px;width:100%;background:var(--garis);border-radius:2px;overflow:hidden}#tfill{display:block;height:100%;width:0;background:var(--songket)}
+#tPos{font-size:12.5px;color:var(--mu);line-height:1.1}
+#era{flex:1;display:flex;flex-direction:column;justify-content:center;gap:2px;padding:9px 18px 9px 16px;border-left:1px solid var(--garis);min-width:0}
+#era .top{display:flex;justify-content:space-between;align-items:baseline;gap:10px}
+#era strong{font:400 17px/1.2 var(--serif)}#eraTxt{font-size:12.5px;color:var(--mu)}
+#era .ends{display:flex;justify-content:space-between;font-size:12.5px;color:var(--mu);font-variant-numeric:tabular-nums}
+#eraR{width:100%;margin:2px 0}
+
+/* penanda di peta */
+.lbl{position:fixed;z-index:2;transform:translate(-50%,-100%);font:600 12.5px/1.2 var(--sans);padding:3px 9px 3px 8px;border-radius:8px;background:rgba(247,249,247,.96);border:1px solid var(--emas);border-left:4px solid var(--emas);color:var(--tinta);white-space:nowrap;cursor:pointer;user-select:none;box-shadow:0 2px 8px rgba(10,28,34,.25)}
+.lbl:hover{border-color:var(--songket)}
+.lbl.on{background:var(--songket);border-color:var(--songket);color:#fff}
+.seglbl{position:fixed;transform:translate(-50%,-50%);font:700 16px/1 var(--serif);color:#fff;text-shadow:0 1px 6px rgba(10,28,34,.8);pointer-events:none;opacity:.9}
+#load{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:6px;background:var(--kabut);z-index:10}
+#load b{font:400 30px/1.1 var(--serif)}
+#load .tumpal{width:140px;margin:0 0 10px;border-radius:0}
+#tip{position:fixed;pointer-events:none;background:var(--kabut);border:1px solid var(--garis);border-radius:8px;padding:6px 9px;font-size:13px;display:none;z-index:6;max-width:260px}
+#lb{position:fixed;inset:0;z-index:20;background:rgba(10,22,26,.9);display:none;flex-direction:column;align-items:center;justify-content:center;gap:10px;cursor:zoom-out}
+#lb img{max-width:94vw;max-height:84vh;border-radius:8px}#lb div{color:#d5dfdb;font-size:13.5px;max-width:80ch;text-align:center}
+#ctlBtn{display:none}
+
+@media (max-width:900px){
+  #ctlBtn{display:block;position:fixed;z-index:4;left:12px;top:12px;background:var(--songket);color:#fff;border:0;border-radius:999px;padding:9px 18px;font-weight:700;box-shadow:var(--lift);cursor:pointer}
+  #ctl{left:10px;right:10px;top:58px;width:auto;max-height:calc(100% - 200px);display:none}
+  #ctl.open{display:flex}
+  #card{left:10px;right:10px;top:auto;bottom:112px;width:auto;max-height:40%;padding:14px 16px 16px}
+  #card h3{font-size:21px}
+  #card[data-mode=intro]{max-height:27%}
+  #ctl.open ~ #card{display:none}
+  #dock{flex-direction:column;bottom:10px;width:calc(100% - 20px)}
+  #tour{padding:6px 10px}
+  #era{border-left:0;border-top:1px solid var(--garis);padding:6px 16px 8px}
+  #era .ends{display:none}
+  #era strong{font-size:15px}
+}
+@media (prefers-reduced-motion:reduce){*{scroll-behavior:auto!important}}
 </style>
 </head>
 <body>
 <canvas id="c"></canvas>
-<div id="load"><div>Memuat PalembangHSIM…</div><div class="sub" id="loadmsg">menyiapkan tepian Musi</div></div>
+<div id="load"><div class="tumpal" aria-hidden="true"></div><b>PalembangHSIM</b><div class="sub" id="loadmsg">Menyiapkan tepian Musi…</div></div>
 
-<div id="ctl" class="pan">
-  <h1>Palembang<b>HSIM</b></h1>
-  <div class="sub">Heritage-SIM tepian Sungai Musi · v0.1 prototipe</div>
-
-  <h2>Lapisan</h2>
-  <label class="chk"><input type="checkbox" id="lHer" checked> <span class="sw" style="background:#e9b949"></span> Cagar budaya</label>
-  <label class="chk"><input type="checkbox" id="lTuo" checked> Sungai tuo (anak sungai lama)</label>
-  <div style="margin-left:24px" class="sub">
-    <div><span class="sw" style="background:#e4572e"></span> hilang, kini terbangun</div>
-    <div><span class="sw" style="background:#f2a541"></span> sebagian masih ada</div>
-    <div><span class="sw" style="background:#5ec8ea"></span> masih ada</div>
-    <div><span class="sw" style="background:#b392f0"></span> tak terpeta, lahan masih terbuka</div>
+<button id="ctlBtn" aria-expanded="false" aria-controls="ctl">Jelajahi tempat</button>
+<aside id="ctl" class="pan" aria-label="Menu jelajah">
+  <header class="brand">
+    <div class="tumpal" aria-hidden="true"></div>
+    <h1>Tepian Musi</h1>
+    <p>PalembangHSIM: peta sejarah Sungai Musi, cagar budaya, dan anak sungai yang hilang.</p>
+  </header>
+  <div class="tabs" role="tablist" aria-label="Isi menu">
+    <button role="tab" id="tb1" aria-selected="true" aria-controls="p1">Tempat</button>
+    <button role="tab" id="tb2" aria-selected="false" aria-controls="p2" tabindex="-1">Lapisan</button>
+    <button role="tab" id="tb3" aria-selected="false" aria-controls="p3" tabindex="-1">Tentang</button>
   </div>
-  <label class="chk"><input type="checkbox" id="l1914" checked> <span class="sw" style="background:#ff8a3d"></span> Tepian Musi tahun 1914</label>
-  <label class="chk"><input type="checkbox" id="lBld" checked> Bangunan masa kini</label>
-  <label class="chk"><input type="checkbox" id="lSeg"> Batas segmen hulu · tengah · hilir</label>
 
-  <h2>Daftar cagar budaya</h2>
-  <div id="list"></div>
+  <section class="tp" id="p1" role="tabpanel" aria-labelledby="tb1">
+    <input id="q" type="search" placeholder="Cari tempat, misalnya Masjid Agung" aria-label="Cari tempat" autocomplete="off">
+    <div id="chips" role="group" aria-label="Jenis tempat"></div>
+    <div id="list"></div>
+    <p id="empty" hidden>Tidak ada tempat yang cocok. Coba kata lain, atau pilih Semua.</p>
+  </section>
 
-  <h2>Lapisan sains (opsional)</h2>
-  <label class="row">Muka air Musi (m) <span class="val" id="wlv">0,5</span></label>
-  <input type="range" id="wl" min="0" max="4" step="0.1" value="0.5">
-  <label class="row">Eksagerasi vertikal <span class="val" id="exv">3×</span></label>
-  <input type="range" id="ex" min="1" max="8" step="1" value="3">
-  <div class="note">Genangan = bathtub terhubung di atas FABDEM 20 m, tanpa drainase dan tanggul; untuk ilustrasi, bukan prakiraan banjir.</div>
-</div>
+  <section class="tp" id="p2" role="tabpanel" aria-labelledby="tb2" hidden>
+    <h2>Yang tampil di peta</h2>
+    <label class="chk"><input type="checkbox" id="lHer" checked> <span class="sw" style="background:#e9b949"></span> Cagar budaya</label>
+    <label class="chk"><input type="checkbox" id="lTuo" checked> Sungai tuo (anak sungai lama)</label>
+    <div class="legend">
+      <div><span class="sw" style="background:#e4572e"></span> hilang, kini terbangun</div>
+      <div><span class="sw" style="background:#f2a541"></span> sebagian masih ada</div>
+      <div><span class="sw" style="background:#5ec8ea"></span> masih ada</div>
+      <div><span class="sw" style="background:#b392f0"></span> tak terpeta, lahan masih terbuka</div>
+    </div>
+    <label class="chk"><input type="checkbox" id="l1914" checked> <span class="sw" style="background:#ff8a3d"></span> Tepian Musi tahun 1914</label>
+    <label class="chk"><input type="checkbox" id="lBld" checked> Bangunan masa kini</label>
+    <label class="chk"><input type="checkbox" id="lSeg"> Batas hulu, tengah, dan hilir</label>
 
-<div id="card" class="pan"></div>
+    <h2>Simulasi muka air (opsional)</h2>
+    <label class="row" for="wl">Muka air Musi <span class="val" id="wlv">0,5 m</span></label>
+    <input type="range" id="wl" min="0" max="4" step="0.1" value="0.5">
+    <label class="row" for="ex">Tinggikan relief <span class="val" id="exv">3×</span></label>
+    <input type="range" id="ex" min="1" max="8" step="1" value="3">
+    <p class="note">Genangan dihitung sederhana dari tinggi tanah FABDEM 20 m, tanpa drainase dan tanggul. Gunakan untuk gambaran, bukan prakiraan banjir.</p>
+  </section>
 
-<div id="tour" class="pan">
-  <button id="tPrev">‹</button>
-  <button id="tPlay" class="on">Jelajah cerita tepian Musi</button>
-  <button id="tNext">›</button>
-  <span class="sub" id="tPos"></span>
+  <section class="tp" id="p3" role="tabpanel" aria-labelledby="tb3" hidden>
+    <h2>Tentang peta ini</h2>
+    <p>PalembangHSIM (Heritage-SIM) mengajak warga mengenal sejarah tepian Sungai Musi: bangunan dan kawasan bersejarah, serta anak sungai yang kini tertimbun atau menyempit. Cakupannya koridor 1 km di sisi ilir dan ulu Musi dalam batas kota.</p>
+    <p class="note">Ini prototipe. Kisah cagar budaya masih draf dari sumber sekunder dan sebagian bertanda “perlu verifikasi”. Sungai tuo ditelusuri dari peta 1913–1914 dan perlu dicek di lapangan. Bentuk bangunan selain Gedung Ledeng, Masjid Agung, Benteng Kuto Besak, Ampera, dan Pagoda Pulau Kemaro masih berupa balok dari jejak bangunan.</p>
+    <h2>Sumber data</h2>
+    <p class="sub" id="aboutData"></p>
+  </section>
+</aside>
+
+<div id="card" class="pan" aria-live="polite"></div>
+
+<div id="dock" class="pan">
+  <div id="tour">
+    <button class="nav" id="tPrev" aria-label="Pemberhentian sebelumnya">‹</button>
+    <div class="tmain">
+      <button id="tPlay">Mulai jelajah</button>
+      <div id="tbar" aria-hidden="true"><i id="tfill"></i></div>
+      <span id="tPos">Cerita tepian Musi</span>
+    </div>
+    <button class="nav" id="tNext" aria-label="Pemberhentian berikutnya">›</button>
+  </div>
+  <div id="era">
+    <div class="top"><strong>Geser waktu</strong><span id="eraTxt">Bangunan masa kini</span></div>
+    <input type="range" id="eraR" min="0" max="100" step="1" value="100" aria-label="Geser dari tepian tahun 1914 ke masa kini">
+    <div class="ends"><span>1914</span><span>Masa kini</span></div>
+  </div>
 </div>
 <div id="labels"></div>
 <div id="tip"></div>
-<div id="lb" style="position:fixed;inset:0;z-index:20;background:rgba(0,0,0,.88);display:none;flex-direction:column;align-items:center;justify-content:center;gap:10px;cursor:zoom-out"><img style="max-width:94vw;max-height:84vh;border-radius:6px"><div class="sub"></div></div>
+<div id="lb"><img alt=""><div></div></div>
 <script type="module" src="./main.js"></script>
 </body>
 </html>
