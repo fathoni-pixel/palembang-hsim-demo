@@ -24,6 +24,7 @@ const [meta, her, lines, gridBuf, bldBuf, FOTO] = await Promise.all([
   loadBin('data/bld.b64.json'),
   fetch('data/foto.json').then((r) => r.json()).catch(() => ({})),
 ]);
+const B14 = await fetch('data/bld1914.json').then((r) => r.json()).catch(() => ({ b: [] }));
 const { W, H, res: RES } = meta;
 const N = W * H;
 const Z0 = new Int16Array(gridBuf, 0, N), V0 = new Int16Array(gridBuf, N * 2, N), CLS = new Uint8Array(gridBuf, N * 4, N);
@@ -170,6 +171,44 @@ function colorBuildings() {
   bGeo.attributes.color.needsUpdate = true;
 }
 
+// ---------- bangunan tahun 1914 (dari peta 1914) ----------
+// t: 0 toko/bangunan batu 2 lantai (atap datar), 1 blok batu rapat (datar), 2 rumah limas/panggung (limas), 3 bangunan memanjang (pelana)
+const C14 = [[0xeee6d4, 0xcdc3ae], [0xe4dac6, 0xbfb59f], [0x8a5a33, 0xa4512c], [0x9b7a4e, 0x7b4a2a]].map(([w, r]) => [new THREE.Color(w), new THREE.Color(r)]);
+const b14Geo = new THREE.BufferGeometry();
+const b14Mesh = new THREE.Mesh(b14Geo, new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide, transparent: true, opacity: 0 }));
+b14Mesh.visible = false; scene.add(b14Mesh);
+function build1914() {
+  const P = [], C = [];
+  const tri = (a, b, c, col) => { for (const q of [a, b, c]) { const [X, Zw] = toW(q[0], q[1]); P.push(X, q[2], Zw); C.push(col.r, col.g, col.b); } };
+  const quad = (a, b, c, d, col) => { tri(a, b, c, col); tri(a, c, d, col); };
+  for (const o of B14.b) {
+    const p = o.p, n = p.length; if (n < 3) continue;
+    let sx = 0, sy = 0; for (const q of p) { sx += q[0]; sy += q[1]; } sx /= n; sy /= n;
+    const i = cellOf(sx, sy), y0 = (i < 0 ? 2 : (CLS[i] & 1 ? 1 : zt[i])) * S.ex, ye = y0 + o.e, yt = y0 + o.h;
+    const [cw, cr] = C14[o.t], h = (o.i.charCodeAt(o.i.length - 1) % 7) / 7, wc = cw.clone().multiplyScalar(0.9 + 0.12 * h);
+    for (let k = 0; k < n; k++) { const a = p[k], b = p[(k + 1) % n]; quad([a[0], a[1], y0], [b[0], b[1], y0], [b[0], b[1], ye], [a[0], a[1], ye], wc); }
+    if (o.t <= 1) {
+      let tr = []; try { tr = THREE.ShapeUtils.triangulateShape(p.map((q) => new THREE.Vector2(q[0], q[1])), []); } catch (e) { tr = []; }
+      for (const t of tr) tri([...p[t[0]], ye], [...p[t[1]], ye], [...p[t[2]], ye], cr);
+      continue;
+    }
+    // persegi panjang: cari sisi panjang
+    let [A, B, Cc, D] = p; const L1 = Math.hypot(B[0] - A[0], B[1] - A[1]), L2 = Math.hypot(Cc[0] - B[0], Cc[1] - B[1]);
+    if (L2 > L1) [A, B, Cc, D] = [B, Cc, D, A];
+    const L = Math.max(L1, L2), Wd = Math.min(L1, L2), ux = (B[0] - A[0]) / L, uy = (B[1] - A[1]) / L;
+    const m0 = [(A[0] + D[0]) / 2, (A[1] + D[1]) / 2], m1 = [(B[0] + Cc[0]) / 2, (B[1] + Cc[1]) / 2];
+    const ins = o.t === 2 ? Math.min(Wd / 2, L / 2) : 0;
+    const r0 = [m0[0] + ux * ins, m0[1] + uy * ins, yt], r1 = [m1[0] - ux * ins, m1[1] - uy * ins, yt];
+    const a = [...A, ye], b = [...B, ye], c = [...Cc, ye], d = [...D, ye];
+    quad(a, b, r1, r0, cr); quad(c, d, r0, r1, cr);              // dua sisi panjang atap
+    const ce = o.t === 2 ? cr : wc;                              // limas: atap; pelana: dinding segitiga
+    tri(b, c, r1, ce); tri(d, a, r0, ce);
+  }
+  b14Geo.setAttribute('position', new THREE.Float32BufferAttribute(P, 3));
+  b14Geo.setAttribute('color', new THREE.Float32BufferAttribute(C, 3));
+  b14Geo.computeVertexNormals(); b14Geo.computeBoundingSphere();
+}
+
 // ---------- garis (pita yang mengikuti medan) ----------
 const inRiver = (x, y) => { const i = cellOf(x, y); return i >= 0 && (CLS[i] & 1); };
 function ribbonGeo(polylines, widthFn, colorFn, lift, clipRiver = false) {
@@ -239,12 +278,12 @@ function buildLandmarks() {
     addAt(grp, h.x, h.y, g); }
   // Gedung Ledeng: model GLB (dari foto referensi) bila sudah dimuat; selama itu bentuk prosedural sederhana
   { const h = HER[23], gl = h.glb, g = groundAt(gl ? gl.x : h.x, gl ? gl.y : h.y) * ex;
-    if (gl && GLB_READY[h.id]) { const grp = GLB_READY[h.id].clone(true); addAt(grp, gl.x, gl.y, g, gl.rot_deg * Math.PI / 180); }
+    if (gl && GLB_READY[h.id]) { const grp = GLB_READY[h.id].clone(true); addAt(grp, gl.x, gl.y, g, gl.rot_deg * Math.PI / 180).userData.baru = 1931; }
     else { const grp = new THREE.Group();
       const body = new THREE.Mesh(new THREE.BoxGeometry(34, 14, 26), mat(0xf6f3ec)); body.position.y = 7; grp.add(body);
       const tw = new THREE.Mesh(new THREE.BoxGeometry(14, 35, 14), mat(0xffffff)); tw.position.y = 17.5; grp.add(tw);
       const cap = new THREE.Mesh(new THREE.BoxGeometry(16, 2, 16), mat(0xc9c2b4)); cap.position.y = 35.5; grp.add(cap);
-      addAt(grp, h.x, h.y, g); } }
+      addAt(grp, h.x, h.y, g).userData.baru = 1931; } }
   // Benteng Kuto Besak: dinding persegi ±289 x 184 m sejajar sungai
   { const h = HER[2], ang = nearestRiverDir(h.x, h.y), g = groundAt(h.x, h.y) * ex, grp = new THREE.Group(), L = 289, Wd = 184, t = 4, hh = 9, m = mat(0xe8dcc0);
     [[0, Wd / 2, L, t], [0, -Wd / 2, L, t], [L / 2, 0, t, Wd], [-L / 2, 0, t, Wd]].forEach(([px, pz, sx, sz]) => { const w = new THREE.Mesh(new THREE.BoxGeometry(sx, hh, sz), m); w.position.set(px, hh / 2, pz); grp.add(w); });
@@ -252,23 +291,24 @@ function buildLandmarks() {
     // titik inventaris berada dekat tepi sungai; geser pusat benteng menjauhi sungai
     const [X, Zw] = toW(h.x, h.y); grp.position.set(X, g, Zw); grp.rotation.y = ang;
     grp.translateZ(-Wd / 2 + 10); lmGroup.add(grp); }
-  // Jembatan Ampera: dek di atas alur + dua menara merah
-  { const h = HER[4], c = Math.floor(h.x / RES); let rN = 0, rS = 0;
-    const r0 = H - 1 - Math.floor(h.y / RES);
-    for (let r = r0; r > 0; r--) if (!(CLS[r * W + c] & 1)) { rN = r; break; }
-    for (let r = r0; r < H; r++) if (!(CLS[r * W + c] & 1)) { rS = r; break; }
-    const yN = (H - rN - 0.5) * RES, yS = (H - rS - 0.5) * RES, mid = (yN + yS) / 2, len = yN - yS + 120;
+  // Jembatan Ampera (dibuka 1965): sumbu mengikuti ruas jembatan OpenStreetMap (way 43106892/43106894), ±770 m,
+  // melintang Musi dari kaki utara (16 Ilir) ke kaki selatan (Seberang Ulu); dua menara 63 m berjarak ±75 m di tengah alur
+  { const A = [15228.6, 8304.1], B = [15657.3, 7667.0];
+    const [ax, az] = toW(...A), [bx, bz] = toW(...B), len = Math.hypot(bx - ax, bz - az), rot = Math.atan2(bx - ax, bz - az);
     const deckY = 3 * ex + 9, grp = new THREE.Group();
     const deck = new THREE.Mesh(new THREE.BoxGeometry(22, 2.5, len), mat(0xb23a2e)); deck.position.y = deckY; grp.add(deck);
-    [-37, 37].forEach((dz) => { const tw = new THREE.Mesh(new THREE.BoxGeometry(7, 63, 9), mat(0xc0392b)); tw.position.set(0, 31.5 + 2, dz); grp.add(tw);
-      const tw2 = tw.clone(); tw2.position.x = 0; grp.add(tw2); });
-    const top = new THREE.Mesh(new THREE.BoxGeometry(7, 4, 74 + 9), mat(0xc0392b)); top.position.y = 63; grp.add(top);
-    addAt(grp, h.x, mid, 0); }
+    [-37, 37].forEach((dz) => [-9, 9].forEach((dx) => { const tw = new THREE.Mesh(new THREE.BoxGeometry(4, 63, 6), mat(0xc0392b)); tw.position.set(dx, 31.5, dz); grp.add(tw); }));
+    [-37, 37].forEach((dz) => { const cb = new THREE.Mesh(new THREE.BoxGeometry(22, 3, 6), mat(0xc0392b)); cb.position.set(0, 61.5, dz); grp.add(cb); });
+    [-9, 9].forEach((dx) => { const top = new THREE.Mesh(new THREE.BoxGeometry(4, 4, 80), mat(0xc0392b)); top.position.set(dx, 63, 0); grp.add(top); });
+    grp.position.set((ax + bx) / 2, 0, (az + bz) / 2); grp.rotation.y = rot; grp.userData.baru = 1965; lmGroup.add(grp); }
   // Pagoda Pulau Kemaro: sembilan tingkat
   { const h = HER[19], g = Math.max(groundAt(h.x, h.y), 1) * ex, grp = new THREE.Group(); let y = 0;
     for (let k = 0; k < 9; k++) { const w = 14 - k * 1.1, hh = 4.2; const f = new THREE.Mesh(new THREE.CylinderGeometry(w * 0.6, w * 0.62, hh, 8), mat(0xc8402e)); f.position.y = y + hh / 2; grp.add(f);
       const ro = new THREE.Mesh(new THREE.CylinderGeometry(w * 0.45, w * 0.8, 1.2, 8), mat(0xe9b949)); ro.position.y = y + hh + 0.6; grp.add(ro); y += hh + 1.2; }
-    addAt(grp, h.x, h.y, g); }
+    addAt(grp, h.x, h.y, g).userData.baru = 2006; }
+  // model GLB cagar budaya lain (mis. Museum SMB II); tampil sejak glb.baru bila diisi
+  her.filter((h) => h.glb && h.id !== 23 && GLB_READY[h.id]).forEach((h) => { const gl = h.glb;
+    addAt(GLB_READY[h.id].clone(true), gl.x, gl.y, groundAt(gl.x, gl.y) * ex, gl.rot_deg * Math.PI / 180).userData.baru = gl.baru || 0; });
   // penanda (pin) semua cagar budaya
   her.filter((h) => h.dalam_model).forEach((h) => {
     const g = groundAt(h.x, h.y) * ex;
@@ -276,6 +316,7 @@ function buildLandmarks() {
     const ball = new THREE.Mesh(new THREE.SphereGeometry(5, 16, 12), new THREE.MeshBasicMaterial({ color: 0xffd36b })); ball.position.y = 44;
     const grp = new THREE.Group(); grp.add(pin, ball); grp.userData.pin = h.id; addAt(grp, h.x, h.y, g);
   });
+  applyEra();
 }
 
 // ---------- label HTML ----------
@@ -329,7 +370,7 @@ function introCard() {
   <ul class="welcome">
     <li><b>Pilih tempat</b>Klik penanda di peta, atau cari di daftar sebelah kiri.</li>
     <li><b>Ikuti ceritanya</b>Tombol Mulai jelajah membawa Anda menyusuri Musi dari hulu ke hilir.</li>
-    <li><b>Geser waktu</b>Seret penggeser di bawah ke kiri untuk melihat tepian tahun 1914 tanpa bangunan masa kini.</li>
+    <li><b>Geser waktu</b>Seret penggeser di bawah ke kiri untuk melihat tepian dan bangunan Palembang tahun 1914 (rumah limas dan toko dua lantai) menggantikan bangunan masa kini. Landmark muncul sesuai tahun dibangunnya, misalnya Jembatan Ampera mulai 1965.</li>
   </ul>
   <dl class="facts">
    <dt>Cagar budaya di peta</dt><dd>${LISTED_N} tempat</dd>
@@ -490,7 +531,7 @@ renderer.domElement.addEventListener('pointerup', (e) => {
 });
 
 // ---------- kontrol ----------
-const rebuildAll = () => { buildTerrain(); flood(); placeBuildings(); colorBuildings(); buildLines(); buildLandmarks(); };
+const rebuildAll = () => { buildTerrain(); flood(); placeBuildings(); colorBuildings(); build1914(); buildLines(); buildLandmarks(); };
 let pend = 0; const later = (fn) => { clearTimeout(pend); pend = setTimeout(fn, 60); };
 $('wl').oninput = (e) => { S.wl = +e.target.value; $('wlv').textContent = fmt(S.wl) + ' m'; later(() => { flood(); colorBuildings(); buildLines(); }); };
 $('ex').oninput = (e) => { S.ex = +e.target.value; $('exv').textContent = S.ex + '×'; later(rebuildAll); };
@@ -501,9 +542,15 @@ function applyEra() {
   m.transparent = v < 1; m.opacity = v; m.depthWrite = v > 0.5; m.needsUpdate = true;
   bldMesh.visible = $('lBld').checked && v > 0.02;
   m1914.visible = $('l1914').checked || v < 1;
-  $('eraTxt').textContent = v >= 0.995 ? 'Bangunan masa kini' : v <= 0.005 ? 'Hanya tepian 1914' : 'Memudar ke 1914';
+  const m14 = b14Mesh.material, o14 = Math.min(1, (1 - v) * 1.6);
+  m14.opacity = o14; m14.transparent = o14 < 1; m14.depthWrite = o14 > 0.5; m14.needsUpdate = true;
+  b14Mesh.visible = $('lB14').checked && o14 > 0.02;
+  // garis waktu: penggeser 0..100 = tahun 1914..2025; landmark tampil sejak tahun dibangun (Gedung Ledeng 1931, Ampera 1965, Pagoda 2006)
+  const year = Math.round(1914 + v * (2025 - 1914));
+  lmGroup.children.forEach((g) => { if (g.userData.baru) g.visible = year >= g.userData.baru; });
+  $('eraTxt').textContent = v >= 0.995 ? 'Masa kini' : v <= 0.005 ? 'Palembang tahun 1914' : `Sekitar tahun ${year}` + (year >= 1965 && year < 1970 ? ', Ampera dibuka' : '');
 }
-$('eraR').oninput = applyEra; $('l1914').onchange = applyEra; $('lBld').onchange = applyEra;
+$('eraR').oninput = applyEra; $('l1914').onchange = applyEra; $('lBld').onchange = applyEra; $('lB14').onchange = applyEra;
 $('lSeg').onchange = (e) => { corMesh.visible = e.target.checked; };
 $('lHer').onchange = (e) => { lmGroup.children.forEach((g) => { if (g.userData.pin) g.visible = e.target.checked; }); };
 corMesh.visible = false;
@@ -522,4 +569,4 @@ renderer.setAnimationLoop(() => {
   if (playing && !fly) { tourTimer += dt; if (tourTimer > 10) { tourTimer = 0; tourGo(tourI + 1); } }
   controls.update(); renderer.render(scene, camera); placeLabels();
 });
-window.__hsim = { S, meta, NB, nV, select, tourGo, TOUR, flyTo, applyEra };
+window.__hsim = { S, meta, NB, nV, N14: B14.b.length, select, tourGo, TOUR, flyTo, applyEra };

@@ -20,7 +20,7 @@ lalu buka http://localhost:8000/ . Demo: https://fathoni-pixel.github.io/palemba
 
 Repo ini hanya berisi aplikasi siap pakai (versi publik, tanpa lapisan penurunan tanah). Kode sumber dan skrip pengolahan data disimpan di repo terpisah.
 
-Fitur: tur 22 titik, kartu kisah dan galeri foto, lapisan sungai tuo (masih ada / sebagian / hilang), tepian 1914, bangunan 3D dari jejak bangunan, landmark prosedural (Masjid Agung, Gedung Ledeng, BKB, Ampera, Pagoda Pulau Kemaro), dan lapisan opsional genangan (bathtub ilustratif).
+Fitur: tur 22 titik, bangunan Palembang tahun 1914 pada penggeser waktu (diekstrak otomatis dari warna peta 1914; rumah limas/panggung 8-10 m, toko/bangunan batu 2 lantai atap datar; posisi bisa meleset sekitar 30 m), landmark yang muncul sesuai tahun dibangun (mis. Ampera 1965, Monpera 1988), model 3D Gedung Ledeng, Museum Sultan Mahmud Badaruddin II, dan Monpera (prosedural, dibuat dengan acuan foto masa kini; ukuran perkiraan), kartu kisah dan galeri foto, lapisan sungai tuo (masih ada / sebagian / hilang), tepian 1914, bangunan 3D dari jejak bangunan, landmark prosedural (Masjid Agung, Gedung Ledeng, BKB, Ampera, Pagoda Pulau Kemaro), dan lapisan opsional genangan (bathtub ilustratif).
 
 ## Sumber data
 
